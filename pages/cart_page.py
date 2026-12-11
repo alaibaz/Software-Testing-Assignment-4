@@ -24,9 +24,11 @@ class CartPage(BasePage):
         self.wait.until(EC.element_to_be_clickable(locator)).click()
         self.wait.until(lambda d: len(d.find_elements(*self.ITEMS)) == 0)
 
-    def continue_shopping(self):
-        self.wait.until(EC.element_to_be_clickable(self.CONTINUE)).click()
-        self.wait.until(EC.url_contains("/inventory.html"))
+    def checkout(self):
+    self.wait.until(EC.element_to_be_clickable(self.CHECKOUT)).click()
+    self.wait.until(
+        EC.presence_of_element_located((By.ID, "first-name"))
+    )
 
     def checkout(self):
         self.wait.until(EC.element_to_be_clickable(self.CHECKOUT)).click()
