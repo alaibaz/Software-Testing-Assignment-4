@@ -14,22 +14,27 @@ class CartPage(BasePage):
     CHECKOUT = (By.ID, "checkout")
 
     def item_names(self):
-        return [element.text for element in self.driver.find_elements(*self.NAMES)]
+        return [
+            element.text
+            for element in self.driver.find_elements(*self.NAMES)
+        ]
 
     def item_count(self):
         return len(self.driver.find_elements(*self.ITEMS))
 
     def remove_product(self, product_id):
         locator = (By.ID, f"remove-{product_id}")
-        self.wait.until(EC.element_to_be_clickable(locator)).click()
-        self.wait.until(lambda d: len(d.find_elements(*self.ITEMS)) == 0)
+        self.wait.until(
+            EC.element_to_be_clickable(locator)
+        ).click()
+        self.wait.until(
+            lambda d: len(d.find_elements(*self.ITEMS)) == 0
+        )
 
     def checkout(self):
-    self.wait.until(EC.element_to_be_clickable(self.CHECKOUT)).click()
-    self.wait.until(
-        EC.presence_of_element_located((By.ID, "first-name"))
-    )
-
-    def checkout(self):
-        self.wait.until(EC.element_to_be_clickable(self.CHECKOUT)).click()
-        self.wait.until(EC.url_contains("checkout-step-one"))
+        self.wait.until(
+            EC.element_to_be_clickable(self.CHECKOUT)
+        ).click()
+        self.wait.until(
+            EC.presence_of_element_located((By.ID, "first-name"))
+        )
