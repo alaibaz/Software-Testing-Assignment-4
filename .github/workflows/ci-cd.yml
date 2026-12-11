@@ -1,0 +1,108 @@
+name: SauceDemo CI and Report Deployment
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Run browser test suite
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out tested commit
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install Google Chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run all 15 independent tests
+        env:
+          BROWSER: chrome
+          HEADLESS: '1'
+        run: |
+          mkdir -p reports
+          pytest tests/test_assignment4.py --html=reports/report.html --self-contained-html
+
+      - name: Upload HTML report and failure evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report-and-diagnostics-${{ github.run_number }}
+          path: |
+            reports/report.html
+            screenshots/
+          if-no-files-found: warn
+          retention-days: 30
+
+  deploy:
+    name: Publish passing main-branch report
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out tested commit
+        uses: actions/checkout@v4
+
+      - name: Download report from the successful test job
+        uses: actions/download-artifact@v4
+        with:
+          name: test-report-and-diagnostics-${{ github.run_number }}
+          path: downloaded-report
+
+      - name: Prepare report website and tested commit identifier
+        run: |
+          mkdir -p site
+          cp downloaded-report/reports/report.html site/report.html
+          COMMIT="${GITHUB_SHA}"
+          RUN="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          cat > site/index.html <<EOF
+          <!doctype html>
+          <html lang="en">
+          <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>SauceDemo Automated Test Report</title></head>
+          <body style="font-family:Arial,sans-serif;max-width:900px;margin:48px auto;padding:0 20px">
+          <h1>SauceDemo Automated Test Report</h1>
+          <p><strong>Student:</strong> Alaiba | <strong>ID:</strong> F26BSE055</p>
+          <p><strong>Tested commit:</strong> <code>${COMMIT}</code></p>
+          <p><strong>Workflow run:</strong> <a href="${RUN}">View GitHub Actions run</a></p>
+          <p><a href="report.html">Open full HTML test report</a></p>
+          </body></html>
+          EOF
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy report website
+        id: deployment
+        uses: actions/deploy-pages@v4
