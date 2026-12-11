@@ -38,10 +38,3 @@ class CartPage(BasePage):
         self.wait.until(
             EC.presence_of_element_located((By.ID, "first-name"))
         )
-    def continue_shopping(self):
-        self.wait.until(
-            EC.element_to_be_clickable(self.CONTINUE)
-        ).click()
-        self.wait.until(
-            EC.url_contains("inventory.html")
-        )
